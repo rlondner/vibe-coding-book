@@ -1,0 +1,60 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='760' viewBox='0 0 1200 760'>
+<rect x='0' y='0' width='1200' height='760' fill='#f5f7fb'/>
+<text x='110' y='42' font-family='Segoe UI, Arial, sans-serif' font-size='30' font-weight='700' fill='#0f172a'>Estimated Photographs Taken (Last 50 Years)</text>
+<text x='110' y='68' font-family='Segoe UI, Arial, sans-serif' font-size='16' fill='#334155'>5-year intervals from cited yearly anchors (linear interpolation), values in billions</text>
+<rect x='110' y='80' width='1040' height='540' fill='white' stroke='#e5e7eb'/>
+<line x1='110' y1='620.00' x2='1150' y2='620.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='625.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>0</text>
+<line x1='110' y1='560.00' x2='1150' y2='560.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='565.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>973</text>
+<line x1='110' y1='500.00' x2='1150' y2='500.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='505.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>1,946</text>
+<line x1='110' y1='440.00' x2='1150' y2='440.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='445.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>2,920</text>
+<line x1='110' y1='380.00' x2='1150' y2='380.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='385.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>3,893</text>
+<line x1='110' y1='320.00' x2='1150' y2='320.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='325.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>4,866</text>
+<line x1='110' y1='260.00' x2='1150' y2='260.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='265.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>5,840</text>
+<line x1='110' y1='200.00' x2='1150' y2='200.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='205.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>6,813</text>
+<line x1='110' y1='140.00' x2='1150' y2='140.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='145.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>7,786</text>
+<line x1='110' y1='80.00' x2='1150' y2='80.00' stroke='#d8dfeb' stroke-width='1'/>
+<text x='98' y='85.00' text-anchor='end' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4b5563'>8,760</text>
+<line x1='110' y1='620' x2='1150' y2='620' stroke='#1f2937' stroke-width='2'/>
+<line x1='110' y1='80' x2='110' y2='620' stroke='#1f2937' stroke-width='2'/>
+<rect x='128.00' y='613.22' width='84.20' height='6.78' fill='#2563eb' rx='4'/>
+<text x='170.10' y='605.22' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>110</text>
+<text x='170.10' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>1976-1980</text>
+<rect x='230.20' y='609.34' width='84.20' height='10.66' fill='#2563eb' rx='4'/>
+<text x='272.30' y='601.34' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>173</text>
+<text x='272.30' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>1981-1985</text>
+<rect x='332.40' y='604.40' width='84.20' height='15.60' fill='#2563eb' rx='4'/>
+<text x='374.50' y='596.40' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>253</text>
+<text x='374.50' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>1986-1990</text>
+<rect x='434.60' y='600.09' width='84.20' height='19.91' fill='#2563eb' rx='4'/>
+<text x='476.70' y='592.09' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>323</text>
+<text x='476.70' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>1991-1995</text>
+<rect x='536.80' y='594.79' width='84.20' height='25.21' fill='#2563eb' rx='4'/>
+<text x='578.90' y='586.79' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>409</text>
+<text x='578.90' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>1996-2000</text>
+<rect x='639.00' y='565.08' width='84.20' height='54.92' fill='#2563eb' rx='4'/>
+<text x='681.10' y='557.08' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>891</text>
+<text x='681.10' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>2001-2005</text>
+<rect x='741.20' y='527.23' width='84.20' height='92.77' fill='#2563eb' rx='4'/>
+<text x='783.30' y='519.23' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>1,505</text>
+<text x='783.30' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>2006-2010</text>
+<rect x='843.40' y='407.95' width='84.20' height='212.05' fill='#2563eb' rx='4'/>
+<text x='885.50' y='399.95' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>3,440</text>
+<text x='885.50' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>2011-2015</text>
+<rect x='945.60' y='236.58' width='84.20' height='383.42' fill='#2563eb' rx='4'/>
+<text x='987.70' y='228.58' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>6,220</text>
+<text x='987.70' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>2016-2020</text>
+<rect x='1047.80' y='80.00' width='84.20' height='540.00' fill='#2563eb' rx='4'/>
+<text x='1089.90' y='72.00' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>8,760</text>
+<text x='1089.90' y='644' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#111827'>2021-2025</text>
+<text x='630.00' y='715' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='15' fill='#111827'>5-Year Interval</text>
+<text x='28' y='350.00' transform='rotate(-90 28,350.00)' text-anchor='middle' font-family='Segoe UI, Arial, sans-serif' font-size='15' fill='#111827'>Estimated Photographs (Billions)</text>
+</svg>

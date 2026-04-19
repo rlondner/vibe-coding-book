@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photographs Taken by 5-Year Intervals (1976-2026)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 30px;
+        }
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .source {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 30px;
+        }
+        .source a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Photographs Taken Worldwide</h1>
+    <p class="subtitle">Estimated number of photos taken in 5-year intervals (1976-2026)</p>
+
+    <div class="chart-container">
+        <canvas id="photoChart"></canvas>
+    </div>
+
+    <div class="source">
+        <p><strong>Sources:</strong> Lapse of the Shutter, 1000memories (archived), Statista/InfoTrends</p>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('photoChart').getContext('2d');
+
+        // Data: 5-year intervals from 1976-2026
+        // Estimates based on film sales, camera shipments, and industry reports
+        const years = ['1976', '1981', '1986', '1991', '1996', '2001', '2006', '2011', '2016', '2021', '2026'];
+
+        // Numbers in billions (10^9) - converted to actual values for chart
+        // 1976: ~5.5B, 1981: ~12B, 1986: ~17B, 1991: ~40B, 1996: ~32B,
+        // 2001: ~80B, 2006: ~86B (peak film), 2011: ~330B, 2016: ~1.39T, 2021: ~1.39T, 2026 (proj): ~1.96T
+        const photos = [
+            5.5,   // 1976 - Film era beginning
+            12,    // 1981 - Growing film adoption
+            17,    // 1986 - Film era peak
+            40,    // 1991 - Transition to digital
+            32,    // 1996 - Digital cameras emerging
+            80,    // 2001 - Digital taking off
+            86,    // 2006 - Digital surpassed film
+            330,   // 2011 - Smartphone revolution
+            1390,  // 2016 - Smartphone dominance
+            1390,  // 2021 - Stabilized
+            1960   // 2026 - Projected
+        ];
+
+        const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: years.map(y => y + '–' + (parseInt(y) + 5)),
+                datasets: [{
+                    label: 'Photos Taken (billions)',
+                    data: photos,
+                    backgroundColor: '#6366f1',
+                    borderColor: '#4f46e5',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    hoverBackgroundColor: '#4f46e5'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Photos (billions)',
+                            font: { size: 14 }
+                        },
+                        grid: {
+                            color: '#e5e7eb'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let value = context.parsed.y;
+                                if (value >= 1000) {
+                                    return value.toLocaleString() + ' (billions)';
+                                }
+                                return value.toLocaleString() + ' billion';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

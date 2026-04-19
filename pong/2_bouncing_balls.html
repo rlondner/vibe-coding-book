@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bouncing Sphere</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { background: #111; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const RADIUS = 66;
+const GRAVITY = 0.4;
+const BOUNCE_ENERGY = 1.12;
+const FRICTION = 0.999;
+const TRAIL_FADE = 0.03;
+const MAX_TRAIL = 120;
+
+const balls = [
+  {
+    x: canvas.width * 0.3, y: canvas.height * 0.2, vx: 3.5, vy: 0,
+    trail: [],
+    color: {
+      trail: 'rgba(40, 200, 60, 0.7)',
+      glowTrail: [50, 255, 80],
+      particle: [30, 80, 50],
+      glow: [20, 200, 50],
+      grad: ['#66ff55', '#22dd10', '#088800'],
+      floor: 'rgba(40,200,60,0.15)',
+    },
+  },
+  {
+    x: canvas.width * 0.7, y: canvas.height * 0.5, vx: -2.8, vy: -5,
+    trail: [],
+    color: {
+      trail: 'rgba(60, 100, 255, 0.7)',
+      glowTrail: [80, 120, 255],
+      particle: [30, 80, 255],
+      glow: [30, 80, 255],
+      grad: ['#55aaff', '#1060dd', '#002888'],
+      floor: 'rgba(60,100,255,0.15)',
+    },
+  },
+];
+
+// Offscreen canvas for persistent trails
+const trailCanvas = document.createElement('canvas');
+const trailCtx = trailCanvas.getContext('2d');
+
+function syncTrailCanvas() {
+  trailCanvas.width = canvas.width;
+  trailCanvas.height = canvas.height;
+}
+syncTrailCanvas();
+window.addEventListener('resize', syncTrailCanvas);
+
+let particles = [];
+
+function spawnBounceParticles(x, y, color) {
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.PI + (Math.random() - 0.5) * Math.PI;
+    const speed = 1.5 + Math.random() * 4;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: -Math.abs(Math.sin(angle) * speed) - Math.random() * 2,
+      life: 1,
+      size: 2 + Math.random() * 3,
+      color,
+    });
+  }
+}
+
+function update() {
+  for (const ball of balls) {
+    ball.vy += GRAVITY;
+    ball.vx *= FRICTION;
+    ball.x += ball.vx;
+    ball.y += ball.vy;
+
+    const floor = canvas.height - RADIUS;
+    const wallR = canvas.width - RADIUS;
+
+    if (ball.y >= floor) {
+      ball.y = floor;
+      ball.vy = -Math.abs(ball.vy) * BOUNCE_ENERGY;
+      if (Math.abs(ball.vy) > 28) ball.vy = -28;
+      spawnBounceParticles(ball.x, floor + RADIUS, ball.color.particle);
+    }
+
+    if (ball.y <= RADIUS) {
+      ball.y = RADIUS;
+      ball.vy = Math.abs(ball.vy) * 0.7;
+    }
+
+    if (ball.x >= wallR) {
+      ball.x = wallR;
+      ball.vx = -Math.abs(ball.vx) * 0.95;
+    }
+    if (ball.x <= RADIUS) {
+      ball.x = RADIUS;
+      ball.vx = Math.abs(ball.vx) * 0.95;
+    }
+
+    ball.trail.push({ x: ball.x, y: ball.y });
+    if (ball.trail.length > MAX_TRAIL) ball.trail.shift();
+  }
+
+  for (let p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.15;
+    p.life -= 0.025;
+  }
+  particles = particles.filter(p => p.life > 0);
+}
+
+function draw() {
+  // Fade the trail canvas
+  trailCtx.fillStyle = 'rgba(17, 17, 17, ' + TRAIL_FADE + ')';
+  trailCtx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+
+  // Draw trail segments onto trail canvas
+  for (const ball of balls) {
+    if (ball.trail.length > 1) {
+      const last = ball.trail[ball.trail.length - 1];
+      const prev = ball.trail[ball.trail.length - 2];
+      trailCtx.beginPath();
+      trailCtx.moveTo(prev.x, prev.y);
+      trailCtx.lineTo(last.x, last.y);
+      trailCtx.strokeStyle = ball.color.trail;
+      trailCtx.lineWidth = RADIUS * 1.2;
+      trailCtx.lineCap = 'round';
+      trailCtx.stroke();
+    }
+  }
+
+  // Clear main canvas
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(trailCanvas, 0, 0);
+
+  // Glow trails, particles, and balls
+  for (const ball of balls) {
+    const c = ball.color;
+
+    // Glow trail near ball
+    if (ball.trail.length > 2) {
+      const len = Math.min(ball.trail.length, 30);
+      for (let i = ball.trail.length - len; i < ball.trail.length - 1; i++) {
+        const t = (i - (ball.trail.length - len)) / len;
+        ctx.beginPath();
+        ctx.moveTo(ball.trail[i].x, ball.trail[i].y);
+        ctx.lineTo(ball.trail[i + 1].x, ball.trail[i + 1].y);
+        ctx.strokeStyle = `rgba(${c.glowTrail[0]}, ${c.glowTrail[1]}, ${c.glowTrail[2]}, ${t * 0.5})`;
+        ctx.lineWidth = RADIUS * t * 0.8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Bounce particles
+  for (let p of particles) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${p.color[0]}, ${p.color[1] + Math.floor(p.life * 150)}, ${p.color[2]}, ${p.life})`;
+    ctx.fill();
+  }
+
+  // Draw each ball
+  for (const ball of balls) {
+    const c = ball.color;
+
+    // Ambient glow
+    const glow = ctx.createRadialGradient(ball.x, ball.y, RADIUS * 0.3, ball.x, ball.y, RADIUS * 3);
+    glow.addColorStop(0, `rgba(${c.glow[0]}, ${c.glow[1]}, ${c.glow[2]}, 0.3)`);
+    glow.addColorStop(1, `rgba(${c.glow[0]}, ${c.glow[1]}, ${c.glow[2]}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(ball.x - RADIUS * 3, ball.y - RADIUS * 3, RADIUS * 6, RADIUS * 6);
+
+    // Sphere shading
+    const grad = ctx.createRadialGradient(
+      ball.x - RADIUS * 0.3, ball.y - RADIUS * 0.3, RADIUS * 0.1,
+      ball.x, ball.y, RADIUS
+    );
+    grad.addColorStop(0, c.grad[0]);
+    grad.addColorStop(0.5, c.grad[1]);
+    grad.addColorStop(1, c.grad[2]);
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Specular highlight
+    const spec = ctx.createRadialGradient(
+      ball.x - RADIUS * 0.35, ball.y - RADIUS * 0.35, 0,
+      ball.x - RADIUS * 0.35, ball.y - RADIUS * 0.35, RADIUS * 0.5
+    );
+    spec.addColorStop(0, 'rgba(255,255,255,0.6)');
+    spec.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = spec;
+    ctx.fill();
+  }
+
+  // Floor line
+  ctx.strokeStyle = 'rgba(100,100,100,0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height);
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.stroke();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

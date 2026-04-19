@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #2c3e50;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+  }
+  #gameContainer {
+    position: relative;
+    border: 4px solid #1a252f;
+    border-radius: 8px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.5);
+  }
+  canvas { display: block; border-radius: 4px; }
+  #overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.45);
+    border-radius: 4px;
+    color: #fff;
+    text-align: center;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h1 {
+    font-size: 48px;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+    margin-bottom: 12px;
+  }
+  #overlay p {
+    font-size: 20px;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    opacity: 0.9;
+  }
+  #overlay .score-display {
+    font-size: 32px;
+    margin: 10px 0 16px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="game"></canvas>
+  <div id="overlay">
+    <h1>Flappy Bird</h1>
+    <p>Press Space or Click to start</p>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+
+const W = 400, H = 600;
+canvas.width = W;
+canvas.height = H;
+
+// Game state
+let bird, pipes, score, bestScore = 0, frame, gameState;
+const GRAVITY = 0.45;
+const FLAP = -7.5;
+const PIPE_WIDTH = 60;
+const GAP = 150;
+const PIPE_SPEED = 2.5;
+const PIPE_INTERVAL = 100; // frames between pipes
+
+// Colors
+const SKY_TOP = '#4ec0ca';
+const SKY_BOT = '#71c8d8';
+const GROUND_COLOR = '#ded895';
+const GROUND_DARK = '#d2b04c';
+const PIPE_COLOR = '#5cb85c';
+const PIPE_DARK = '#4a9a4a';
+const PIPE_HIGHLIGHT = '#6dd46d';
+const BIRD_BODY = '#f5c842';
+const BIRD_WING = '#e8a020';
+const BIRD_EYE = '#fff';
+const BIRD_PUPIL = '#333';
+const BIRD_BEAK = '#e85030';
+
+const GROUND_H = 80;
+
+function reset() {
+  bird = { x: 80, y: H / 2 - 40, vy: 0, radius: 16, flapAnim: 0 };
+  pipes = [];
+  score = 0;
+  frame = 0;
+  gameState = 'ready'; // ready, playing, dead
+  showOverlay('Flappy Bird', 'Press Space or Click to start');
+}
+
+function showOverlay(title, sub, extra) {
+  overlay.classList.remove('hidden');
+  overlay.innerHTML = `<h1>${title}</h1>${extra ? `<div class="score-display">${extra}</div>` : ''}<p>${sub}</p>`;
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+}
+
+function flap() {
+  if (gameState === 'ready') {
+    gameState = 'playing';
+    hideOverlay();
+    bird.vy = FLAP;
+    bird.flapAnim = 1;
+  } else if (gameState === 'playing') {
+    bird.vy = FLAP;
+    bird.flapAnim = 1;
+  } else if (gameState === 'dead') {
+    reset();
+  }
+}
+
+// Input
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flap(); }
+});
+canvas.addEventListener('click', flap);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); });
+
+function spawnPipe() {
+  const minTop = 60;
+  const maxTop = H - GROUND_H - GAP - 60;
+  const topH = minTop + Math.random() * (maxTop - minTop);
+  pipes.push({ x: W, topH, scored: false });
+}
+
+function update() {
+  if (gameState !== 'playing') return;
+  frame++;
+
+  // Bird physics
+  bird.vy += GRAVITY;
+  bird.y += bird.vy;
+  bird.flapAnim *= 0.9;
+
+  // Spawn pipes
+  if (frame % PIPE_INTERVAL === 0) spawnPipe();
+
+  // Move & cull pipes
+  for (let i = pipes.length - 1; i >= 0; i--) {
+    pipes[i].x -= PIPE_SPEED;
+    if (pipes[i].x + PIPE_WIDTH < 0) { pipes.splice(i, 1); continue; }
+
+    // Score
+    if (!pipes[i].scored && pipes[i].x + PIPE_WIDTH < bird.x) {
+      pipes[i].scored = true;
+      score++;
+    }
+  }
+
+  // Collision detection
+  const r = bird.radius;
+  // Ground / ceiling
+  if (bird.y + r > H - GROUND_H || bird.y - r < 0) { die(); return; }
+  // Pipes
+  for (const p of pipes) {
+    if (bird.x + r > p.x && bird.x - r < p.x + PIPE_WIDTH) {
+      if (bird.y - r < p.topH || bird.y + r > p.topH + GAP) {
+        die(); return;
+      }
+    }
+  }
+}
+
+function die() {
+  gameState = 'dead';
+  if (score > bestScore) bestScore = score;
+  showOverlay('Game Over', 'Press Space or Click to restart',
+    `Score: ${score}  |  Best: ${bestScore}`);
+}
+
+// Drawing
+function drawBackground() {
+  // Sky gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H - GROUND_H);
+  grad.addColorStop(0, SKY_TOP);
+  grad.addColorStop(1, SKY_BOT);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H - GROUND_H);
+
+  // Clouds (simple)
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  const cloudPositions = [[50,80],[180,40],[300,100],[120,160],[350,50]];
+  for (const [cx, cy] of cloudPositions) {
+    const offsetX = (-frame * 0.3 % (W + 100) + cx + W + 100) % (W + 100) - 50;
+    drawCloud(offsetX, cy);
+  }
+}
+
+function drawCloud(x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 20, 0, Math.PI * 2);
+  ctx.arc(x + 18, y - 8, 16, 0, Math.PI * 2);
+  ctx.arc(x + 36, y, 20, 0, Math.PI * 2);
+  ctx.arc(x + 18, y + 4, 18, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGround() {
+  const gY = H - GROUND_H;
+  ctx.fillStyle = GROUND_COLOR;
+  ctx.fillRect(0, gY, W, GROUND_H);
+  ctx.fillStyle = GROUND_DARK;
+  ctx.fillRect(0, gY, W, 4);
+
+  // Striped pattern
+  ctx.fillStyle = '#c8a84c';
+  const offset = (-frame * PIPE_SPEED) % 40;
+  for (let x = offset; x < W + 40; x += 40) {
+    ctx.fillRect(x, gY + 6, 20, 8);
+  }
+}
+
+function drawPipe(p) {
+  const topH = p.topH;
+  const botY = topH + GAP;
+  const botH = H - GROUND_H - botY;
+
+  // Top pipe body
+  ctx.fillStyle = PIPE_COLOR;
+  ctx.fillRect(p.x, 0, PIPE_WIDTH, topH);
+  // Top pipe cap
+  ctx.fillRect(p.x - 4, topH - 26, PIPE_WIDTH + 8, 26);
+  // Highlight
+  ctx.fillStyle = PIPE_HIGHLIGHT;
+  ctx.fillRect(p.x + 6, 0, 8, topH - 26);
+  ctx.fillRect(p.x + 2, topH - 26, 8, 26);
+  // Shadow
+  ctx.fillStyle = PIPE_DARK;
+  ctx.fillRect(p.x + PIPE_WIDTH - 10, 0, 10, topH - 26);
+  ctx.fillRect(p.x + PIPE_WIDTH - 6, topH - 26, 10, 26);
+
+  // Bottom pipe body
+  ctx.fillStyle = PIPE_COLOR;
+  ctx.fillRect(p.x, botY, PIPE_WIDTH, botH);
+  // Bottom pipe cap
+  ctx.fillRect(p.x - 4, botY, PIPE_WIDTH + 8, 26);
+  // Highlight
+  ctx.fillStyle = PIPE_HIGHLIGHT;
+  ctx.fillRect(p.x + 6, botY + 26, 8, botH - 26);
+  ctx.fillRect(p.x + 2, botY, 8, 26);
+  // Shadow
+  ctx.fillStyle = PIPE_DARK;
+  ctx.fillRect(p.x + PIPE_WIDTH - 10, botY + 26, 10, botH - 26);
+  ctx.fillRect(p.x + PIPE_WIDTH - 6, botY, 10, 26);
+}
+
+function drawBird() {
+  const { x, y, vy, flapAnim } = bird;
+  const angle = Math.min(Math.max(vy * 0.06, -0.5), 1.2);
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // Body
+  ctx.fillStyle = BIRD_BODY;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 18, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wing
+  ctx.fillStyle = BIRD_WING;
+  ctx.beginPath();
+  const wingY = -4 + flapAnim * -6;
+  ctx.ellipse(-4, wingY, 10, 6, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye (white)
+  ctx.fillStyle = BIRD_EYE;
+  ctx.beginPath();
+  ctx.arc(8, -5, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pupil
+  ctx.fillStyle = BIRD_PUPIL;
+  ctx.beginPath();
+  ctx.arc(10, -5, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Beak
+  ctx.fillStyle = BIRD_BEAK;
+  ctx.beginPath();
+  ctx.moveTo(14, -1);
+  ctx.lineTo(24, 2);
+  ctx.lineTo(14, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawScore() {
+  if (gameState !== 'playing') return;
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 48px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0,0,0,0.4)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(score, W / 2, 60);
+  ctx.shadowColor = 'transparent';
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  for (const p of pipes) drawPipe(p);
+  drawGround();
+  drawBird();
+  drawScore();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+reset();
+loop();
+</script>
+</body>
+</html>

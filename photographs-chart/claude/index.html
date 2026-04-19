@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Photographs Taken — Last 50 Years</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+      color: #94a3b8;
+    }
+
+    .chart-wrapper {
+      width: 100%;
+      max-width: 900px;
+      background: #1e2330;
+      border: 1px solid #2d3748;
+      border-radius: 16px;
+      padding: 2rem 2rem 1.5rem;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 440px;
+    }
+
+    .annotations {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.5rem;
+      justify-content: center;
+    }
+
+    .annotation {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .annotation-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      font-size: 0.73rem;
+      color: #4a5568;
+      text-align: center;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Global Photographs Taken — Last 50 Years</h1>
+  <p>Estimated total photos per 5-year period, 1976–2025</p>
+</header>
+
+<div class="chart-wrapper">
+  <div class="chart-container">
+    <canvas id="photoChart"></canvas>
+  </div>
+
+  <div class="annotations">
+    <div class="annotation">
+      <div class="annotation-dot" style="background:#64748b"></div>
+      <span>Film era</span>
+    </div>
+    <div class="annotation">
+      <div class="annotation-dot" style="background:#3b82f6"></div>
+      <span>Digital cameras emerge</span>
+    </div>
+    <div class="annotation">
+      <div class="annotation-dot" style="background:#6366f1"></div>
+      <span>Smartphones &amp; social media</span>
+    </div>
+    <div class="annotation">
+      <div class="annotation-dot" style="background:#8b5cf6"></div>
+      <span>Multi-camera &amp; AI photography</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Estimates compiled from Kodak, Mary Meeker Internet Trends, Statista, and InfoTrends research.<br>
+  Pre-digital figures are approximations; post-2010 includes all digital captures (phone, camera, webcam).
+</footer>
+
+<script>
+  // Estimated total photos per 5-year period (in billions)
+  const labels = [
+    "1976–80", "1981–85", "1986–90", "1991–95", "1996–2000",
+    "2001–05", "2006–10", "2011–15", "2016–20", "2021–25"
+  ];
+
+  const data = [
+    50,    // 1976–80  ~10B/yr  — peak film, mostly 35mm
+    80,    // 1981–85  ~16B/yr  — consumer film boom (disposables)
+    150,   // 1986–90  ~30B/yr  — autofocus SLRs, point-and-shoot surge
+    250,   // 1991–95  ~50B/yr  — 1-hour photo labs, disposable cameras peak
+    420,   // 1996–00  ~84B/yr  — early digital cameras, film still dominant
+    850,   // 2001–05  ~170B/yr — digital overtakes film, camera phones arrive
+    1600,  // 2006–10  ~320B/yr — smartphones (iPhone 2007), Facebook photos
+    4500,  // 2011–15  ~900B/yr — Instagram 2010, front cameras, 1T milestone
+    7200,  // 2016–20  ~1440B/yr— multi-lens phones, Stories, TikTok
+    9500   // 2021–25  ~1900B/yr— AI computation, 48–200MP sensors
+  ];
+
+  // Era colour bands
+  const eras = [
+    { color: "rgba(100,116,139,0.85)" },  // film
+    { color: "rgba(100,116,139,0.85)" },
+    { color: "rgba(100,116,139,0.85)" },
+    { color: "rgba(100,116,139,0.85)" },
+    { color: "rgba(59,130,246,0.85)"  },  // digital cameras
+    { color: "rgba(59,130,246,0.85)"  },
+    { color: "rgba(99,102,241,0.85)"  },  // smartphones
+    { color: "rgba(99,102,241,0.85)"  },
+    { color: "rgba(139,92,246,0.85)"  },  // AI / multi-cam
+    { color: "rgba(139,92,246,0.85)"  },
+  ];
+
+  const hoverColors = eras.map(e => e.color.replace(/[\d.]+\)$/, "1)"));
+
+  const ctx = document.getElementById("photoChart").getContext("2d");
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "Photographs taken (billions)",
+        data,
+        backgroundColor: eras.map(e => e.color),
+        hoverBackgroundColor: hoverColors,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: {
+        duration: 900,
+        easing: "easeOutQuart"
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#2d3748",
+          titleColor: "#e2e8f0",
+          bodyColor: "#cbd5e1",
+          borderColor: "#4a5568",
+          borderWidth: 1,
+          padding: 12,
+          callbacks: {
+            label(ctx) {
+              const v = ctx.parsed.y;
+              if (v >= 1000) {
+                return `  ${(v / 1000).toFixed(2)} trillion photos`;
+              }
+              return `  ${v} billion photos`;
+            },
+            afterLabel(ctx) {
+              const v = ctx.parsed.y;
+              const perYear = (v / 5);
+              if (perYear >= 1000) {
+                return `  ≈ ${(perYear / 1000).toFixed(1)}T per year`;
+              }
+              return `  ≈ ${perYear}B per year`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: "#94a3b8",
+            font: { size: 12 }
+          },
+          border: { color: "#2d3748" }
+        },
+        y: {
+          grid: {
+            color: "rgba(255,255,255,0.05)",
+            drawTicks: false
+          },
+          border: { dash: [4, 4], color: "transparent" },
+          ticks: {
+            color: "#94a3b8",
+            font: { size: 11 },
+            padding: 8,
+            callback(value) {
+              if (value === 0) return "0";
+              if (value >= 1000) return `${value / 1000}T`;
+              return `${value}B`;
+            }
+          },
+          title: {
+            display: true,
+            text: "Total photographs (billions)",
+            color: "#64748b",
+            font: { size: 11 },
+            padding: { bottom: 8 }
+          }
+        }
+      }
+    }
+  });
+</script>
+
+</body>
+</html>

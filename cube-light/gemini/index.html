@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Cube with Colored Light</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="controls">
+        <div class="slider-group">
+            <label>Rotation X</label>
+            <input type="range" id="rotX" min="0" max="6.28" step="0.01" value="0">
+        </div>
+        <div class="slider-group">
+            <label>Rotation Y</label>
+            <input type="range" id="rotY" min="0" max="6.28" step="0.01" value="0">
+        </div>
+        <div class="slider-group">
+            <label>Rotation Z</label>
+            <input type="range" id="rotZ" min="0" max="6.28" step="0.01" value="0">
+        </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

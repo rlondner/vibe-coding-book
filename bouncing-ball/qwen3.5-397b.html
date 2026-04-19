@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Ball with Trail</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            text-align: center;
+        }
+        h1 {
+            color: #eee;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+        canvas {
+            border: 2px solid #444;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #0f0f23 0%, #1a1a3e 100%);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .control-group {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: #fff;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        .control-group input[type="range"] {
+            width: 150px;
+            cursor: pointer;
+        }
+        .control-group span {
+            display: inline-block;
+            width: 40px;
+            text-align: right;
+            color: #4ecdc4;
+        }
+        button {
+            background: #4ecdc4;
+            color: #1a1a2e;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #45b7aa;
+            transform: translateY(-2px);
+        }
+        .energy-bar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px auto;
+        }
+        .energy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #4ecdc4);
+            transition: width 0.1s ease;
+            border-radius: 10px;
+        }
+        .stats {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔴 Bouncing Ball Physics</h1>
+        <canvas id="canvas" width="800" height="500"></canvas>
+
+        <div class="energy-bar">
+            <div class="energy-fill" id="energyBar"></div>
+        </div>
+        <div class="stats" id="stats">Velocity: 0 | Bounces: 0</div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Gravity: <span id="gravityVal">0.5</span></label>
+                <input type="range" id="gravity" min="0.1" max="2" step="0.1" value="0.5">
+            </div>
+            <div class="control-group">
+                <label>Bounce: <span id="bounceVal">0.8</span></label>
+                <input type="range" id="bounce" min="0.3" max="0.95" step="0.05" value="0.8">
+            </div>
+            <div class="control-group">
+                <label>Trail Length: <span id="trailVal">50</span></label>
+                <input type="range" id="trail" min="10" max="100" step="5" value="50">
+            </div>
+            <button id="resetBtn">Reset Ball</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const energyBar = document.getElementById('energyBar');
+        const statsEl = document.getElementById('stats');
+
+        // Physics parameters
+        let gravity = 0.5;
+        let bounceFactor = 0.8;
+        let trailLength = 50;
+        let friction = 0.99;
+        let airResistance = 0.999;
+
+        // Ball properties
+        const ball = {
+            x: canvas.width / 2,
+            y: 100,
+            vx: 3,
+            vy: 0,
+            radius: 25,
+            rotation: 0
+        };
+
+        // Trail storage
+        let trail = [];
+        let bounceCount = 0;
+        let maxEnergy = 100;
+
+        // Initialize trail with current position
+        function initTrail() {
+            trail = [];
+            for (let i = 0; i < trailLength; i++) {
+                trail.push({ x: ball.x, y: ball.y });
+            }
+        }
+
+        // Update physics
+        function update() {
+            // Apply gravity
+            ball.vy += gravity;
+
+            // Apply air resistance
+            ball.vx *= airResistance;
+            ball.vy *= airResistance;
+
+            // Apply friction when rolling on ground
+            if (ball.y + ball.radius >= canvas.height - 50) {
+                ball.vx *= friction;
+            }
+
+            // Update position
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Update rotation based on horizontal velocity
+            ball.rotation += ball.vx / ball.radius;
+
+            // Floor collision
+            const floorY = canvas.height - 50 - ball.radius;
+            if (ball.y > floorY) {
+                const prevVy = Math.abs(ball.vy);
+                ball.y = floorY;
+                ball.vy = -ball.vy * bounceFactor;
+
+                // Count bounce if velocity is significant
+                if (prevVy > 1) {
+                    bounceCount++;
+                }
+
+                // Stop tiny bounces
+                if (Math.abs(ball.vy) < gravity * 2) {
+                    ball.vy = 0;
+                }
+            }
+
+            // Wall collisions
+            if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx = -ball.vx * bounceFactor;
+            }
+            if (ball.x + ball.radius > canvas.width) {
+                ball.x = canvas.width - ball.radius;
+                ball.vx = -ball.vx * bounceFactor;
+            }
+
+            // Ceiling collision
+            if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy = -ball.vy * bounceFactor;
+            }
+
+            // Update trail
+            trail.push({ x: ball.x, y: ball.y });
+            if (trail.length > trailLength) {
+                trail.shift();
+            }
+
+            // Update energy display
+            const kineticEnergy = 0.5 * (ball.vx * ball.vx + ball.vy * ball.vy);
+            const potentialEnergy = (canvas.height - ball.y) * 0.1;
+            const totalEnergy = kineticEnergy + potentialEnergy;
+            const energyPercent = Math.min(100, (totalEnergy / maxEnergy) * 100);
+            energyBar.style.width = energyPercent + '%';
+
+            // Update stats
+            const velocity = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy).toFixed(2);
+            statsEl.textContent = `Velocity: ${velocity} | Bounces: ${bounceCount}`;
+        }
+
+        // Draw everything
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw floor
+            ctx.fillStyle = '#2d3436';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+            ctx.fillStyle = '#636e72';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 3);
+
+            // Draw trail
+            for (let i = 0; i < trail.length; i++) {
+                const alpha = i / trail.length;
+                const size = ball.radius * (0.3 + 0.7 * alpha);
+                const pos = trail[i];
+
+                // Gradient from yellow to red
+                const hue = 60 - (alpha * 60);
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${hue}, 100%, 50%, ${alpha * 0.6})`;
+                ctx.fill();
+            }
+
+            // Draw ball with 3D effect
+            const gradient = ctx.createRadialGradient(
+                ball.x - ball.radius * 0.3,
+                ball.y - ball.radius * 0.3,
+                ball.radius * 0.1,
+                ball.x,
+                ball.y,
+                ball.radius
+            );
+            gradient.addColorStop(0, '#ff7675');
+            gradient.addColorStop(0.3, '#d63031');
+            gradient.addColorStop(1, '#c0392b');
+
+            ctx.save();
+            ctx.translate(ball.x, ball.y);
+            ctx.rotate(ball.rotation);
+
+            // Ball body
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Ball shine
+            ctx.beginPath();
+            ctx.arc(-ball.radius * 0.3, -ball.radius * 0.3, ball.radius * 0.2, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.fill();
+
+            // Ball stripes for rotation visualization
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 2;
+            for (let i = -3; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 10, -ball.radius);
+                ctx.quadraticCurveTo(i * 5, 0, i * 10, ball.radius);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            // Draw shadow
+            const floorY = canvas.height - 50;
+            const distToFloor = floorY - (ball.y + ball.radius);
+            const shadowAlpha = Math.max(0, 0.3 - distToFloor / 300);
+            const shadowScale = 1 + distToFloor / 200;
+
+            ctx.beginPath();
+            ctx.ellipse(ball.x, floorY + 5, ball.radius * shadowScale, ball.radius * 0.3 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+            ctx.fill();
+        }
+
+        // Animation loop
+        function animate() {
+            update();
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // Reset ball
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = 100;
+            ball.vx = 3;
+            ball.vy = 0;
+            ball.rotation = 0;
+            bounceCount = 0;
+            initTrail();
+        }
+
+        // Event listeners
+        document.getElementById('gravity').addEventListener('input', (e) => {
+            gravity = parseFloat(e.target.value);
+            document.getElementById('gravityVal').textContent = gravity.toFixed(1);
+        });
+
+        document.getElementById('bounce').addEventListener('input', (e) => {
+            bounceFactor = parseFloat(e.target.value);
+            document.getElementById('bounceVal').textContent = bounceFactor.toFixed(2);
+        });
+
+        document.getElementById('trail').addEventListener('input', (e) => {
+            trailLength = parseInt(e.target.value);
+            document.getElementById('trailVal').textContent = trailLength;
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', resetBall);
+
+        // Click to add impulse
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            // Add velocity towards click
+            const dx = clickX - ball.x;
+            const dy = clickY - ball.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            ball.vx += (dx / dist) * 5;
+            ball.vy += (dy / dist) * 5;
+        });
+
+        // Initialize and start
+        initTrail();
+        animate();
+    </script>
+</body>
+</html>

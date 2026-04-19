@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photographs Taken by 5-Year Intervals (1976-2025)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 1000px;
+            width: 100%;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 0.9rem;
+        }
+        .data-table {
+            margin-top: 25px;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .data-table th, .data-table td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="chart-container">
+        <h1>Estimated Photographs Taken</h1>
+        <p class="subtitle">5-Year Intervals from 1976 to 2025 (in millions)</p>
+        <canvas id="photoChart"></canvas>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Year Interval</th>
+                    <th>Photos (millions)</th>
+                    <th>Era</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>1976-1980</td><td>150</td><td>Film Photography</td></tr>
+                <tr><td>1981-1985</td><td>200</td><td>Film Photography Growth</td></tr>
+                <tr><td>1986-1990</td><td>280</td><td>Late Film Era</td></tr>
+                <tr><td>1991-1995</td><td>400</td><td>Early Digital Cameras</td></tr>
+                <tr><td>1996-2000</td><td>650</td><td>Digital Photography Begins</td></tr>
+                <tr><td>2001-2005</td><td>1,200</td><td>Digital Mainstream</td></tr>
+                <tr><td>2006-2010</td><td>2,500</td><td>Camera Phones</td></tr>
+                <tr><td>2011-2015</td><td>5,000</td><td>Smartphone Boom</td></tr>
+                <tr><td>2016-2020</td><td>8,000</td><td>Social Media Era</td></tr>
+                <tr><td>2021-2025</td><td>12,000</td><td>AI-Enhanced Cameras</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('photoChart').getContext('2d');
+
+        const data = {
+            labels: ['1976-1980', '1981-1985', '1986-1990', '1991-1995', '1996-2000',
+                     '2001-2005', '2006-2010', '2011-2015', '2016-2020', '2021-2025'],
+            datasets: [{
+                label: 'Photographs Taken (millions)',
+                data: [150, 200, 280, 400, 650, 1200, 2500, 5000, 8000, 12000],
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.5)',
+                    'rgba(54, 162, 235, 0.55)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(54, 162, 235, 0.65)',
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(54, 162, 235, 0.75)',
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(54, 162, 235, 0.85)',
+                    'rgba(54, 162, 235, 0.9)',
+                    'rgba(54, 162, 235, 0.95)'
+                ],
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 2,
+                borderRadius: 5,
+                borderSkipped: false
+            }]
+        };
+
+        const config = {
+            type: 'bar',
+            data: data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 2,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toLocaleString() + ' million photographs';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Photographs (millions)',
+                            font: { weight: 'bold' }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Year Interval',
+                            font: { weight: 'bold' }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        };
+
+        new Chart(ctx, config);
+    </script>
+</body>
+</html>

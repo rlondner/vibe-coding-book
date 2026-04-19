@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bouncing Red Sphere</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #111;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      color: #f3f3f3;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 10px 12px;
+      border-radius: 10px;
+      backdrop-filter: blur(4px);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .hud strong {
+      color: #ff6b6b;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="hud">
+    <div><strong>Red Sphere Physics Demo</strong></div>
+    <div>Gravity + bounce energy loss + fading trail</div>
+    <div>Click anywhere to toss the ball</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      floorY = canvas.height - 60;
+    }
+
+    window.addEventListener('resize', resize);
+
+    let floorY = 0;
+    resize();
+
+    const gravity = 0.45;
+    const airDrag = 0.0005;
+    const bounceRetention = 0.82; // energy kept after bounce
+    const floorFriction = 0.992;
+    const minBounceSpeed = 1.2;
+    const trailMax = 35;
+
+    const ball = {
+      x: canvas.width * 0.25,
+      y: 120,
+      vx: 4.2,
+      vy: 0,
+      radius: 28
+    };
+
+    const trail = [];
+
+    function addTrailPoint() {
+      trail.push({
+        x: ball.x,
+        y: ball.y,
+        r: ball.radius,
+        alpha: 0.22
+      });
+
+      if (trail.length > trailMax) {
+        trail.shift();
+      }
+    }
+
+    function drawBackground() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      gradient.addColorStop(0, '#161616');
+      gradient.addColorStop(1, '#0a0a0a');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#2a2a2a';
+      ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
+
+      ctx.strokeStyle = '#4a4a4a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, floorY + 0.5);
+      ctx.lineTo(canvas.width, floorY + 0.5);
+      ctx.stroke();
+    }
+
+    function drawTrail() {
+      for (let i = 0; i < trail.length; i++) {
+        const p = trail[i];
+        const t = (i + 1) / trail.length;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.35 + t * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 60, 60, ${p.alpha * t})`;
+        ctx.fill();
+      }
+    }
+
+    function drawBall() {
+      const glow = ctx.createRadialGradient(
+        ball.x - ball.radius * 0.35,
+        ball.y - ball.radius * 0.35,
+        ball.radius * 0.2,
+        ball.x,
+        ball.y,
+        ball.radius * 1.2
+      );
+      glow.addColorStop(0, '#ff9a9a');
+      glow.addColorStop(0.4, '#ff3b3b');
+      glow.addColorStop(1, '#a50000');
+
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ball.x - ball.radius * 0.35, ball.y - ball.radius * 0.35, ball.radius * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+    }
+
+    function updatePhysics() {
+      ball.vy += gravity;
+      ball.vx *= (1 - airDrag);
+      ball.vy *= (1 - airDrag * 0.25);
+
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      if (ball.x - ball.radius < 0) {
+        ball.x = ball.radius;
+        ball.vx *= -0.98;
+      } else if (ball.x + ball.radius > canvas.width) {
+        ball.x = canvas.width - ball.radius;
+        ball.vx *= -0.98;
+      }
+
+      if (ball.y + ball.radius >= floorY) {
+        ball.y = floorY - ball.radius;
+
+        if (Math.abs(ball.vy) > minBounceSpeed) {
+          ball.vy = -ball.vy * bounceRetention;
+          ball.vx *= floorFriction;
+        } else {
+          ball.vy = 0;
+          ball.vx *= floorFriction;
+        }
+      }
+
+      addTrailPoint();
+    }
+
+    function animate() {
+      drawBackground();
+      updatePhysics();
+      drawTrail();
+      drawBall();
+      requestAnimationFrame(animate);
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const targetX = e.clientX - rect.left;
+      const targetY = e.clientY - rect.top;
+
+      ball.vx = (targetX - ball.x) * 0.06;
+      ball.vy = (targetY - ball.y) * 0.06;
+    });
+
+    animate();
+  </script>
+</body>
+</html>

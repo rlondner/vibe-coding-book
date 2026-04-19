@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breakout Ball Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border: 2px solid #444;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #0f0f23 0%, #1a1a3e 100%);
+        }
+        .ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .ui h3 {
+            margin-bottom: 10px;
+        }
+        .ui .score {
+            font-size: 24px;
+            color: #4ade80;
+        }
+        .ui .lives {
+            font-size: 18px;
+            color: #e94560;
+            margin-top: 5px;
+        }
+        .ui .level {
+            font-size: 16px;
+            color: #60a5fa;
+            margin-top: 5px;
+        }
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+            display: none;
+        }
+        .game-over h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+        .game-over p {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+        .game-over button {
+            padding: 12px 30px;
+            background: #e94560;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        .game-over button:hover {
+            background: #ff6b6b;
+        }
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #aaa;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="ui">
+        <h3>Breakout Ball</h3>
+        <div class="score">Score: <span id="scoreVal">0</span></div>
+        <div class="lives">Lives: <span id="livesVal">3</span></div>
+        <div class="level">Level: <span id="levelVal">1</span></div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2 id="gameOverTitle">Game Over</h2>
+        <p id="gameOverScore">Final Score: 0</p>
+        <button id="restartBtn">Play Again</button>
+    </div>
+
+    <div class="controls">
+        Use ← → arrow keys or mouse to move paddle<br>
+        Press Space to launch ball
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = 800;
+        canvas.height = 600;
+
+        // Game state
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let gameRunning = true;
+        let ballLaunched = false;
+
+        // Physics parameters
+        let gravity = 0.3;
+        let bounceFactor = 0.8;
+        let friction = 0.999;
+
+        // Paddle
+        const paddle = {
+            x: canvas.width / 2 - 50,
+            y: canvas.height - 30,
+            width: 100,
+            height: 15,
+            speed: 8,
+            dx: 0,
+            color: '#4ade80'
+        };
+
+        // Ball
+        const ball = {
+            x: canvas.width / 2,
+            y: canvas.height - 50,
+            vx: 0,
+            vy: 0,
+            radius: 12,
+            speed: 6,
+            color: '#e94560'
+        };
+
+        // Trail
+        let trail = [];
+        const maxTrailLength = 30;
+
+        // Blocks
+        const blockRows = 5;
+        const blockCols = 10;
+        const blockWidth = 70;
+        const blockHeight = 25;
+        const blockPadding = 10;
+        const blockOffsetTop = 50;
+        const blockOffsetLeft = 35;
+        let blocks = [];
+
+        const blockColors = ['#e94560', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
+
+        function initBlocks() {
+            blocks = [];
+            for (let row = 0; row < blockRows + Math.floor(level / 2); row++) {
+                for (let col = 0; col < blockCols; col++) {
+                    blocks.push({
+                        x: blockOffsetLeft + col * (blockWidth + blockPadding),
+                        y: blockOffsetTop + row * (blockHeight + blockPadding),
+                        width: blockWidth,
+                        height: blockHeight,
+                        active: true,
+                        color: blockColors[row % blockColors.length],
+                        points: (blockRows - row) * 10
+                    });
+                }
+            }
+        }
+
+        function drawPaddle() {
+            ctx.beginPath();
+            ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, 5);
+            const gradient = ctx.createLinearGradient(paddle.x, paddle.y, paddle.x, paddle.y + paddle.height);
+            gradient.addColorStop(0, '#86efac');
+            gradient.addColorStop(1, '#22c55e');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function drawBall(x, y, radius, alpha = 1) {
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            const gradient = ctx.createRadialGradient(
+                x - radius * 0.3,
+                y - radius * 0.3,
+                radius * 0.1,
+                x,
+                y,
+                radius
+            );
+            gradient.addColorStop(0, `rgba(255, 150, 150, ${alpha})`);
+            gradient.addColorStop(0.3, `rgba(233, 69, 96, ${alpha})`);
+            gradient.addColorStop(1, `rgba(139, 0, 0, ${alpha})`);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function drawTrail() {
+            for (let i = 0; i < trail.length; i++) {
+                const point = trail[i];
+                const alpha = (i / trail.length) * 0.5;
+                const radius = ball.radius * (0.3 + 0.7 * (i / trail.length));
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(233, 69, 96, ${alpha})`;
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+
+        function drawBlocks() {
+            blocks.forEach(block => {
+                if (block.active) {
+                    ctx.beginPath();
+                    ctx.roundRect(block.x, block.y, block.width, block.height, 4);
+                    const gradient = ctx.createLinearGradient(block.x, block.y, block.x, block.y + block.height);
+                    gradient.addColorStop(0, block.color);
+                    gradient.addColorStop(1, adjustColor(block.color, -40));
+                    ctx.fillStyle = gradient;
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                    ctx.stroke();
+                    ctx.closePath();
+                }
+            });
+        }
+
+        function adjustColor(color, amount) {
+            const hex = color.replace('#', '');
+            const r = Math.max(0, Math.min(255, parseInt(hex.substr(0, 2), 16) + amount));
+            const g = Math.max(0, Math.min(255, parseInt(hex.substr(2, 2), 16) + amount));
+            const b = Math.max(0, Math.min(255, parseInt(hex.substr(4, 2), 16) + amount));
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function updatePaddle() {
+            paddle.x += paddle.dx;
+            if (paddle.x < 0) paddle.x = 0;
+            if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+
+            // Ball follows paddle before launch
+            if (!ballLaunched) {
+                ball.x = paddle.x + paddle.width / 2;
+                ball.y = paddle.y - ball.radius - 2;
+            }
+        }
+
+        function updateBall() {
+            if (!ballLaunched) return;
+
+            // Apply gravity
+            ball.vy += gravity;
+            ball.vx *= friction;
+
+            // Update position
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Add trail
+            trail.push({ x: ball.x, y: ball.y });
+            if (trail.length > maxTrailLength) trail.shift();
+
+            // Wall collisions
+            if (ball.x + ball.radius > canvas.width) {
+                ball.x = canvas.width - ball.radius;
+                ball.vx = -ball.vx * bounceFactor;
+            }
+            if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx = -ball.vx * bounceFactor;
+            }
+            if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy = -ball.vy * bounceFactor;
+            }
+
+            // Paddle collision
+            if (ball.y + ball.radius > paddle.y &&
+                ball.y - ball.radius < paddle.y + paddle.height &&
+                ball.x > paddle.x &&
+                ball.x < paddle.x + paddle.width &&
+                ball.vy > 0) {
+
+                // Calculate hit position relative to paddle center
+                const hitPos = (ball.x - paddle.x) / paddle.width;
+                const angle = (hitPos - 0.5) * Math.PI * 0.7;
+
+                ball.vy = -Math.abs(ball.vy) * 1.05; // Add energy on paddle hit
+                ball.vx = ball.speed * Math.sin(angle) * 1.5;
+                ball.y = paddle.y - ball.radius;
+            }
+
+            // Floor collision - lose life
+            if (ball.y + ball.radius > canvas.height) {
+                lives--;
+                document.getElementById('livesVal').textContent = lives;
+                if (lives <= 0) {
+                    endGame();
+                } else {
+                    resetBall();
+                }
+            }
+
+            // Block collisions
+            blocks.forEach(block => {
+                if (block.active &&
+                    ball.x + ball.radius > block.x &&
+                    ball.x - ball.radius < block.x + block.width &&
+                    ball.y + ball.radius > block.y &&
+                    ball.y - ball.radius < block.y + block.height) {
+
+                    block.active = false;
+                    score += block.points;
+                    document.getElementById('scoreVal').textContent = score;
+
+                    // Determine bounce direction
+                    const overlapLeft = ball.x + ball.radius - block.x;
+                    const overlapRight = block.x + block.width - (ball.x - ball.radius);
+                    const overlapTop = ball.y + ball.radius - block.y;
+                    const overlapBottom = block.y + block.height - (ball.y - ball.radius);
+
+                    const minOverlapX = Math.min(overlapLeft, overlapRight);
+                    const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+                    if (minOverlapX < minOverlapY) {
+                        ball.vx = -ball.vx * bounceFactor;
+                    } else {
+                        ball.vy = -ball.vy * bounceFactor;
+                    }
+
+                    // Check for level complete
+                    if (blocks.every(b => !b.active)) {
+                        nextLevel();
+                    }
+                }
+            });
+        }
+
+        function resetBall() {
+            ballLaunched = false;
+            ball.vx = 0;
+            ball.vy = 0;
+            trail = [];
+        }
+
+        function nextLevel() {
+            level++;
+            document.getElementById('levelVal').textContent = level;
+            initBlocks();
+            resetBall();
+            // Increase difficulty
+            gravity = Math.min(0.5, gravity + 0.05);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            document.getElementById('gameOverTitle').textContent = score > 500 ? 'You Win!' : 'Game Over';
+            document.getElementById('gameOverScore').textContent = `Final Score: ${score}`;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBlocks();
+            drawPaddle();
+            drawTrail();
+            drawBall(ball.x, ball.y, ball.radius);
+        }
+
+        function update() {
+            if (!gameRunning) return;
+            updatePaddle();
+            updateBall();
+        }
+
+        function animate() {
+            update();
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // Controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') paddle.dx = -paddle.speed;
+            if (e.key === 'ArrowRight') paddle.dx = paddle.speed;
+            if (e.key === ' ' && !ballLaunched && gameRunning) {
+                ballLaunched = true;
+                ball.vy = -ball.speed;
+                ball.vx = (Math.random() - 0.5) * 4;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') paddle.dx = 0;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            paddle.x = mouseX - paddle.width / 2;
+            if (paddle.x < 0) paddle.x = 0;
+            if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+        });
+
+        canvas.addEventListener('click', () => {
+            if (!ballLaunched && gameRunning) {
+                ballLaunched = true;
+                ball.vy = -ball.speed;
+                ball.vx = (Math.random() - 0.5) * 4;
+            }
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            score = 0;
+            lives = 3;
+            level = 1;
+            gravity = 0.3;
+            document.getElementById('scoreVal').textContent = score;
+            document.getElementById('livesVal').textContent = lives;
+            document.getElementById('levelVal').textContent = level;
+            document.getElementById('gameOver').style.display = 'none';
+            gameRunning = true;
+            initBlocks();
+            resetBall();
+        });
+
+        // Initialize
+        initBlocks();
+        animate();
+    </script>
+</body>
+</html>

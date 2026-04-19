@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Pong</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { background: #111; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// --- Constants ---
+const BALL_RADIUS = 20;
+const BALL_SPEED_INIT = 6;
+const BALL_SPEED_MAX = 14;
+const BALL_SPEED_INC = 0.5;
+const PADDLE_W = 18;
+const PADDLE_H = 130;
+const PADDLE_MARGIN = 40;
+const PADDLE_SPEED = 7;
+const AI_EASE = 0.06;
+const TRAIL_FADE = 0.04;
+const MAX_TRAIL = 80;
+const WIN_SCORE = 7;
+
+// --- Game state ---
+let state = 'start'; // 'start' | 'playing' | 'scored' | 'win'
+let scoreTimer = 0;
+let winner = '';
+
+const score = { player: 0, ai: 0 };
+
+const ball = {
+  x: 0, y: 0, vx: 0, vy: 0, trail: [],
+  color: {
+    trail: 'rgba(40, 200, 60, 0.7)',
+    glowTrail: [50, 255, 80],
+    particle: [30, 80, 50],
+    glow: [20, 200, 50],
+    grad: ['#66ff55', '#22dd10', '#088800'],
+  },
+};
+
+const paddles = {
+  player: { x: 0, y: 0, color: [50, 255, 80] },
+  ai:     { x: 0, y: 0, color: [80, 120, 255] },
+};
+
+function resetPositions() {
+  paddles.player.x = PADDLE_MARGIN;
+  paddles.player.y = canvas.height / 2 - PADDLE_H / 2;
+  paddles.ai.x = canvas.width - PADDLE_MARGIN - PADDLE_W;
+  paddles.ai.y = canvas.height / 2 - PADDLE_H / 2;
+}
+resetPositions();
+
+function launchBall(dirX) {
+  ball.x = canvas.width / 2;
+  ball.y = canvas.height / 2;
+  const angle = (Math.random() - 0.5) * Math.PI * 0.5;
+  ball.vx = Math.cos(angle) * BALL_SPEED_INIT * dirX;
+  ball.vy = Math.sin(angle) * BALL_SPEED_INIT;
+  ball.trail = [];
+}
+
+// --- Input ---
+const keys = {};
+let mouseY = null;
+window.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.code === 'Space') {
+    if (state === 'start' || state === 'win') {
+      score.player = 0;
+      score.ai = 0;
+      resetPositions();
+      launchBall(1);
+      state = 'playing';
+    }
+  }
+});
+window.addEventListener('keyup', e => keys[e.key] = false);
+canvas.addEventListener('mousemove', e => mouseY = e.clientY);
+
+// --- Offscreen trail canvas ---
+const trailCanvas = document.createElement('canvas');
+const trailCtx = trailCanvas.getContext('2d');
+function syncTrailCanvas() {
+  trailCanvas.width = canvas.width;
+  trailCanvas.height = canvas.height;
+}
+syncTrailCanvas();
+window.addEventListener('resize', () => { syncTrailCanvas(); resetPositions(); });
+
+// --- Particles ---
+let particles = [];
+function spawnParticles(x, y, dirX, color) {
+  for (let i = 0; i < 14; i++) {
+    const angle = (dirX > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * Math.PI * 0.8;
+    const speed = 2 + Math.random() * 4;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      size: 2 + Math.random() * 3,
+      color,
+    });
+  }
+}
+
+// --- Paddle collision ---
+function paddleCollide(paddle) {
+  const px = paddle.x, py = paddle.y;
+  if (ball.x - BALL_RADIUS < px + PADDLE_W &&
+      ball.x + BALL_RADIUS > px &&
+      ball.y + BALL_RADIUS > py &&
+      ball.y - BALL_RADIUS < py + PADDLE_H) {
+    // Where on paddle did it hit? -1 to 1
+    const hitPos = ((ball.y - py) / PADDLE_H) * 2 - 1;
+    const angle = hitPos * Math.PI * 0.35;
+    const speed = Math.min(Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy) + BALL_SPEED_INC, BALL_SPEED_MAX);
+    const dirX = (paddle === paddles.player) ? 1 : -1;
+    ball.vx = Math.cos(angle) * speed * dirX;
+    ball.vy = Math.sin(angle) * speed;
+    // Push ball out of paddle
+    ball.x = (dirX > 0) ? px + PADDLE_W + BALL_RADIUS : px - BALL_RADIUS;
+    spawnParticles(ball.x, ball.y, dirX, paddle.color);
+    return true;
+  }
+  return false;
+}
+
+// --- Update ---
+function update() {
+  if (state === 'scored') {
+    scoreTimer--;
+    if (scoreTimer <= 0) {
+      if (score.player >= WIN_SCORE) { state = 'win'; winner = 'YOU WIN'; return; }
+      if (score.ai >= WIN_SCORE) { state = 'win'; winner = 'AI WINS'; return; }
+      launchBall(scoreTimer === 0 ? 1 : -1);
+      state = 'playing';
+    }
+  }
+  if (state !== 'playing') return;
+
+  // Player paddle
+  if (mouseY !== null) {
+    paddles.player.y = mouseY - PADDLE_H / 2;
+  }
+  if (keys['w'] || keys['W'] || keys['ArrowUp']) paddles.player.y -= PADDLE_SPEED;
+  if (keys['s'] || keys['S'] || keys['ArrowDown']) paddles.player.y += PADDLE_SPEED;
+  paddles.player.y = Math.max(0, Math.min(canvas.height - PADDLE_H, paddles.player.y));
+
+  // AI paddle
+  const aiTarget = ball.y - PADDLE_H / 2;
+  paddles.ai.y += (aiTarget - paddles.ai.y) * AI_EASE;
+  paddles.ai.y = Math.max(0, Math.min(canvas.height - PADDLE_H, paddles.ai.y));
+
+  // Ball movement
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  // Top/bottom walls
+  if (ball.y - BALL_RADIUS <= 0) {
+    ball.y = BALL_RADIUS;
+    ball.vy = Math.abs(ball.vy);
+  }
+  if (ball.y + BALL_RADIUS >= canvas.height) {
+    ball.y = canvas.height - BALL_RADIUS;
+    ball.vy = -Math.abs(ball.vy);
+  }
+
+  // Paddle collisions
+  paddleCollide(paddles.player);
+  paddleCollide(paddles.ai);
+
+  // Scoring
+  if (ball.x + BALL_RADIUS < 0) {
+    score.ai++;
+    state = 'scored';
+    scoreTimer = 60;
+  } else if (ball.x - BALL_RADIUS > canvas.width) {
+    score.player++;
+    state = 'scored';
+    scoreTimer = -60; // negative = launch left
+  }
+
+  // Trail
+  ball.trail.push({ x: ball.x, y: ball.y });
+  if (ball.trail.length > MAX_TRAIL) ball.trail.shift();
+
+  // Particles
+  for (let p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.97;
+    p.vy *= 0.97;
+    p.life -= 0.025;
+  }
+  particles = particles.filter(p => p.life > 0);
+}
+
+// --- Draw helpers ---
+function drawPaddle(paddle) {
+  const c = paddle.color;
+  const r = 9;
+  // Glow
+  ctx.shadowColor = `rgba(${c[0]},${c[1]},${c[2]},0.6)`;
+  ctx.shadowBlur = 20;
+  // Rounded rect
+  ctx.beginPath();
+  ctx.moveTo(paddle.x + r, paddle.y);
+  ctx.lineTo(paddle.x + PADDLE_W - r, paddle.y);
+  ctx.quadraticCurveTo(paddle.x + PADDLE_W, paddle.y, paddle.x + PADDLE_W, paddle.y + r);
+  ctx.lineTo(paddle.x + PADDLE_W, paddle.y + PADDLE_H - r);
+  ctx.quadraticCurveTo(paddle.x + PADDLE_W, paddle.y + PADDLE_H, paddle.x + PADDLE_W - r, paddle.y + PADDLE_H);
+  ctx.lineTo(paddle.x + r, paddle.y + PADDLE_H);
+  ctx.quadraticCurveTo(paddle.x, paddle.y + PADDLE_H, paddle.x, paddle.y + PADDLE_H - r);
+  ctx.lineTo(paddle.x, paddle.y + r);
+  ctx.quadraticCurveTo(paddle.x, paddle.y, paddle.x + r, paddle.y);
+  ctx.closePath();
+  ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawBall() {
+  const R = BALL_RADIUS;
+  const c = ball.color;
+
+  // Ambient glow
+  const glow = ctx.createRadialGradient(ball.x, ball.y, R * 0.3, ball.x, ball.y, R * 3);
+  glow.addColorStop(0, `rgba(${c.glow[0]},${c.glow[1]},${c.glow[2]},0.3)`);
+  glow.addColorStop(1, `rgba(${c.glow[0]},${c.glow[1]},${c.glow[2]},0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(ball.x - R * 3, ball.y - R * 3, R * 6, R * 6);
+
+  // Sphere shading
+  const grad = ctx.createRadialGradient(
+    ball.x - R * 0.3, ball.y - R * 0.3, R * 0.1,
+    ball.x, ball.y, R
+  );
+  grad.addColorStop(0, c.grad[0]);
+  grad.addColorStop(0.5, c.grad[1]);
+  grad.addColorStop(1, c.grad[2]);
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, R, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Specular highlight
+  const spec = ctx.createRadialGradient(
+    ball.x - R * 0.35, ball.y - R * 0.35, 0,
+    ball.x - R * 0.35, ball.y - R * 0.35, R * 0.5
+  );
+  spec.addColorStop(0, 'rgba(255,255,255,0.6)');
+  spec.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, R, 0, Math.PI * 2);
+  ctx.fillStyle = spec;
+  ctx.fill();
+}
+
+function drawScore() {
+  ctx.save();
+  ctx.font = 'bold 72px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  // Player score (green, left)
+  ctx.fillStyle = 'rgba(50,255,80,0.25)';
+  ctx.fillText(score.player, canvas.width / 2 - 80, 30);
+  // AI score (blue, right)
+  ctx.fillStyle = 'rgba(80,120,255,0.25)';
+  ctx.fillText(score.ai, canvas.width / 2 + 80, 30);
+  ctx.restore();
+}
+
+function drawCenterLine() {
+  ctx.setLineDash([10, 14]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(canvas.width / 2, 0);
+  ctx.lineTo(canvas.width / 2, canvas.height);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawOverlay(text, sub) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = 'bold 64px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(50,255,80,0.8)';
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = '#66ff55';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 - 30);
+  if (sub) {
+    ctx.font = '24px monospace';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillText(sub, canvas.width / 2, canvas.height / 2 + 30);
+  }
+  ctx.restore();
+}
+
+// --- Main draw ---
+function draw() {
+  // Fade trail canvas
+  trailCtx.fillStyle = 'rgba(17, 17, 17, ' + TRAIL_FADE + ')';
+  trailCtx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+
+  // Trail segment
+  if (state === 'playing' && ball.trail.length > 1) {
+    const last = ball.trail[ball.trail.length - 1];
+    const prev = ball.trail[ball.trail.length - 2];
+    trailCtx.beginPath();
+    trailCtx.moveTo(prev.x, prev.y);
+    trailCtx.lineTo(last.x, last.y);
+    trailCtx.strokeStyle = ball.color.trail;
+    trailCtx.lineWidth = BALL_RADIUS * 1.8;
+    trailCtx.lineCap = 'round';
+    trailCtx.stroke();
+  }
+
+  // Clear main
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(trailCanvas, 0, 0);
+
+  // Center line + score (always visible)
+  drawCenterLine();
+  drawScore();
+
+  // Glow trail near ball
+  if (state === 'playing' && ball.trail.length > 2) {
+    const c = ball.color;
+    const len = Math.min(ball.trail.length, 30);
+    for (let i = ball.trail.length - len; i < ball.trail.length - 1; i++) {
+      const t = (i - (ball.trail.length - len)) / len;
+      ctx.beginPath();
+      ctx.moveTo(ball.trail[i].x, ball.trail[i].y);
+      ctx.lineTo(ball.trail[i + 1].x, ball.trail[i + 1].y);
+      ctx.strokeStyle = `rgba(${c.glowTrail[0]},${c.glowTrail[1]},${c.glowTrail[2]},${t * 0.5})`;
+      ctx.lineWidth = BALL_RADIUS * t * 1.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+
+  // Particles
+  for (let p of particles) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${p.color[0]},${p.color[1] + Math.floor(p.life * 150)},${p.color[2]},${p.life})`;
+    ctx.fill();
+  }
+
+  // Paddles + ball
+  drawPaddle(paddles.player);
+  drawPaddle(paddles.ai);
+  if (state === 'playing') drawBall();
+
+  // Overlays
+  if (state === 'start') {
+    drawOverlay('NEON PONG', 'Press SPACE to start');
+  } else if (state === 'win') {
+    drawOverlay(winner, 'Press SPACE to play again');
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
